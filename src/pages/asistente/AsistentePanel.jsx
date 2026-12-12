@@ -12,6 +12,7 @@ import { c, LETRA } from './estilo';
 // Ejemplos que se ESCRIBEN en la caja al tocarlos, no se envían solos: cada
 // envío cuesta una llamada al modelo y así nadie gasta por accidente.
 const EJEMPLOS = [
+    '¿Cómo vamos hoy?',
     '¿Cuánto vendimos el mes pasado?',
     '¿Qué es lo que menos se vende?',
     'Súbele 5 pesos a las comidas de 70',
