@@ -73,11 +73,10 @@ export default function App() {
             barra) al backend; /asistente a secas cae aquí. */}
         <Route path="/asistente" element={
           <ProtectedRoute roleRequired={SUPER_ROLES}>
-            <RestLayout />
+            {/* Sin RestLayout: el asistente es una pantalla de chat completa. */}
+            <AsistentePanel />
           </ProtectedRoute>
-        }>
-          <Route index element={<AsistentePanel />} />
-        </Route>
+        } />
 
         <Route path="/mesero" element={
           <ProtectedRoute roleRequired={[ROLES.MESERO, ...SUPER_ROLES]}>

@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, Mic, Square, Volume2, VolumeX } from 'lucide-react';
 import { useAsistente } from '@/hooks/useAsistente';
 import { useDictado } from '@/hooks/useDictado';
-import TarjetaAsistente, { BarraSaldo } from './TarjetaAsistente';
+import TarjetaAsistente from './TarjetaAsistente';
+import { c, LETRA } from './estilo';
 
-// Estilo de chat sobrio: una columna centrada, la frase del usuario en una
-// burbuja gris, las respuestas como texto y la caja de escritura redonda con
-// el micrófono y el envío adentro.
+// Pantalla completa, sin el layout de RestFood: se comporta como cualquier chat
+// de IA. Una columna centrada, la frase del usuario en burbuja, las respuestas
+// como texto, y la caja redonda abajo con el micrófono y el envío adentro.
 
 // Ejemplos que se ESCRIBEN en la caja al tocarlos, no se envían solos: cada
 // envío cuesta una llamada al modelo y así nadie gasta por accidente.
@@ -14,8 +15,19 @@ const EJEMPLOS = [
     '¿Cuánto cuesta el pozole?',
     'Súbele 5 pesos a las comidas de 70',
     'Baja la milanesa a 90 y el agua a 22',
-    '¿Cuánto saldo queda?',
 ];
+
+/** "Uso 3%": lo gastado del saldo, sin dinero. Bajo de saldo solo se nota más, sin color. */
+function Uso({ saldo }) {
+    const usado = 100 - saldo.porcentajeRestante;
+    const alerta = saldo.nivel !== 'OK';
+    return (
+        <span className={`text-xs tabular-nums ${alerta ? `font-semibold ${c.texto}` : c.muyTenue}`}
+            title={`Uso del asistente: ${usado}%`} aria-label={`Uso del asistente: ${usado} por ciento`}>
+            Uso {usado}%
+        </span>
+    );
+}
 
 export default function AsistentePanel() {
     const asistente = useAsistente();
@@ -49,27 +61,25 @@ export default function AsistentePanel() {
     const ocupado = asistente.enviando || dictado.escuchando;
 
     return (
-        <section className="flex h-full flex-col bg-rf-bg">
-            <div className="flex items-center justify-end gap-1 px-4 pt-2">
-                {asistente.saldo && <BarraSaldo porcentaje={asistente.saldo.porcentajeRestante} nivel={asistente.saldo.nivel} />}
+        <section className={`flex h-dvh flex-col ${c.fondo} ${c.texto}`} style={{ fontFamily: LETRA }}>
+            <div className="flex h-12 shrink-0 items-center justify-between px-3">
                 <button type="button" onClick={() => asistente.setVoz(!asistente.voz)}
-                    className="ml-2 flex size-10 items-center justify-center rounded-lg text-rf-text-3 hover:bg-rf-surface-2 hover:text-rf-text"
-                    aria-pressed={asistente.voz} aria-label={asistente.voz ? 'Silenciar respuestas habladas' : 'Leer respuestas en voz alta'}
-                    title={asistente.voz ? 'Respuestas en voz: sí' : 'Respuestas en voz: no'}>
+                    className={`flex size-10 items-center justify-center rounded-full ${c.muyTenue} ${c.hover}`}
+                    aria-pressed={asistente.voz} aria-label={asistente.voz ? 'Silenciar respuestas habladas' : 'Leer respuestas en voz alta'}>
                     {asistente.voz ? <Volume2 size={18} /> : <VolumeX size={18} />}
                 </button>
+                {asistente.saldo && <Uso saldo={asistente.saldo} />}
             </div>
 
             <div className="flex-1 overflow-y-auto px-4">
-                <div ref={lista} className={`mx-auto max-w-2xl ${vacia ? 'flex h-full flex-col justify-center' : 'space-y-6 py-4'}`}>
+                <div ref={lista} className={`mx-auto max-w-2xl ${vacia ? 'flex h-full flex-col justify-center' : 'space-y-7 py-4'}`}>
                     {vacia && (
-                        <div className="pb-10 text-center">
-                            <h2 className="text-2xl font-medium tracking-tight text-rf-text">¿Qué hacemos con la carta?</h2>
-                            <p className="mx-auto mt-2 max-w-sm text-sm text-rf-text-3">Consulta o cambia precios hablando. Nada se aplica hasta que confirmas.</p>
-                            <div className="mt-6 flex flex-wrap justify-center gap-2">
+                        <div className="pb-16 text-center">
+                            <h1 className="text-[26px] font-medium tracking-tight">¿En qué te ayudo?</h1>
+                            <div className="mt-6 flex flex-col items-center gap-2">
                                 {EJEMPLOS.map(ejemplo => (
                                     <button key={ejemplo} type="button" onClick={() => { setTexto(ejemplo); caja.current?.focus(); }}
-                                        className="rounded-lg border border-rf-border px-3 py-2 text-sm text-rf-text-2 transition-colors hover:bg-rf-surface-2 hover:text-rf-text">
+                                        className={`rounded-full border px-4 py-2 text-sm transition-colors ${c.borde} ${c.tenue} ${c.hover}`}>
                                         {ejemplo}
                                     </button>
                                 ))}
@@ -79,7 +89,7 @@ export default function AsistentePanel() {
 
                     {asistente.entradas.map(entrada => entrada.autor === 'usuario' ? (
                         <p key={entrada.id} data-autor="usuario"
-                            className="ml-auto w-fit max-w-[85%] scroll-mt-4 rounded-2xl bg-rf-surface-2 px-4 py-2.5 text-[15px] leading-relaxed text-rf-text">
+                            className={`ml-auto w-fit max-w-[85%] scroll-mt-4 rounded-3xl px-4 py-2.5 text-[16px] leading-7 ${c.burbuja}`}>
                             {entrada.texto}
                         </p>
                     ) : (
@@ -94,44 +104,42 @@ export default function AsistentePanel() {
                     ))}
 
                     {asistente.enviando && (
-                        <div role="status" aria-label="Pensando" className="flex gap-1.5 py-2">
-                            {[0, 150, 300].map(retraso => (
-                                <span key={retraso} className="size-2 animate-pulse rounded-full bg-rf-text-3" style={{ animationDelay: `${retraso}ms` }} />
-                            ))}
+                        <div role="status" aria-label="Pensando" className="py-2">
+                            <span className="block size-3 animate-pulse rounded-full bg-[#ececec]" />
                         </div>
                     )}
                 </div>
             </div>
 
-            <div className="px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2">
+            <div className="shrink-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
                 <div className="mx-auto max-w-2xl">
                     {(dictado.escuchando || dictado.error) && (
-                        <p role={dictado.error ? 'alert' : 'status'} className={`mb-2 text-center text-sm ${dictado.error ? 'text-rf-red-ink' : 'text-rf-text-2'}`}>
+                        <p role={dictado.error ? 'alert' : 'status'} className={`mb-2 text-center text-sm ${c.tenue}`}>
                             {dictado.error || dictado.parcial || 'Te escucho…'}
                         </p>
                     )}
                     <form onSubmit={(e) => { e.preventDefault(); enviar(); }}
-                        className="flex items-end gap-2 rounded-3xl border border-rf-border bg-rf-surface p-2 pl-4 shadow-rf-sm focus-within:border-rf-border-strong">
+                        className={`flex items-end gap-1 rounded-[28px] border p-2 pl-4 ${c.borde} ${c.caja}`}>
                         <textarea ref={caja} rows={1} value={texto} maxLength={500}
                             onChange={e => setTexto(e.target.value)}
                             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar(); } }}
-                            placeholder="Escribe o habla…"
+                            placeholder="Pregunta lo que quieras"
                             aria-label="Orden para el asistente" disabled={ocupado}
-                            className="max-h-36 min-h-10 flex-1 resize-none bg-transparent py-2 text-base text-rf-text outline-none placeholder:text-rf-text-3" />
+                            className={`max-h-36 min-h-10 flex-1 resize-none bg-transparent py-2 text-base outline-none placeholder:text-[#737373] ${c.texto}`} />
                         {dictado.disponible && (
                             <button type="button" onClick={dictado.escuchando ? dictado.detener : dictado.escuchar}
                                 disabled={asistente.enviando}
-                                className={`flex size-10 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-40 ${dictado.escuchando ? 'bg-rf-text text-rf-bg' : 'text-rf-text-2 hover:bg-rf-surface-2 hover:text-rf-text'}`}
+                                className={`flex size-10 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-40 ${dictado.escuchando ? c.primario : `${c.tenue} ${c.hover}`}`}
                                 aria-label={dictado.escuchando ? 'Dejar de escuchar' : 'Hablar'}>
                                 {dictado.escuchando ? <Square size={14} fill="currentColor" /> : <Mic size={20} />}
                             </button>
                         )}
                         <button type="submit" disabled={ocupado || !texto.trim()} aria-label="Enviar"
-                            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-rf-text text-rf-bg transition-opacity hover:opacity-85 disabled:opacity-25">
+                            className={`flex size-10 shrink-0 items-center justify-center rounded-full transition-opacity disabled:opacity-25 ${c.primario}`}>
                             <ArrowUp size={20} />
                         </button>
                     </form>
-                    <p className="mt-2 text-center text-xs text-rf-text-3">Los cambios de precio solo se aplican al tocar Confirmar.</p>
+                    <p className={`mt-2 text-center text-[11px] ${c.muyTenue}`}>Ningún precio cambia hasta que tocas Confirmar.</p>
                 </div>
             </div>
         </section>
