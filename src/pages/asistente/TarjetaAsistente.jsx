@@ -1,128 +1,125 @@
-import { AlertTriangle, Check, CheckCircle2, CircleSlash, Info, Loader2, Wallet, XCircle } from 'lucide-react';
+import { AlertCircle, Check, Loader2 } from 'lucide-react';
 
-// Todas las cifras que se dibujan aquí vienen del backend (de la base o del
-// planificador en Java). El texto libre del modelo solo llega en tarjetas TEXTO.
+// Estilo sobrio, tipo chat: solo los neutros del tema (rf-bg, rf-surface,
+// rf-border, rf-text*). Sin el naranja de RestFood ni verdes llamativos; el
+// color se reserva para lo que de verdad pide atención (saldo bajo, un error).
+//
+// Todas las cifras vienen del backend. El texto libre del modelo solo llega en
+// las respuestas de tipo TEXTO.
 const dinero = valor => valor == null ? 'Sin precio'
     : new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', minimumFractionDigits: Number.isInteger(Number(valor)) ? 0 : 2 }).format(valor);
 
-const boton = 'min-h-12 rounded-lg px-4 py-2 font-semibold transition-colors disabled:opacity-50';
+const botonPrimario = 'inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-rf-text px-4 text-sm font-medium text-rf-bg transition-opacity hover:opacity-85 disabled:opacity-40';
+const botonSecundario = 'inline-flex min-h-11 items-center justify-center rounded-lg border border-rf-border px-4 text-sm font-medium text-rf-text transition-colors hover:bg-rf-surface-2 disabled:opacity-40';
 
-function Marco({ tono = 'normal', children }) {
-    const tonos = {
-        normal: 'border-rf-border bg-rf-surface',
-        error: 'border-red-500/40 bg-red-500/10',
-        ok: 'border-emerald-500/40 bg-emerald-500/10',
-    };
-    return <div className={`rounded-xl border p-4 shadow-rf-sm ${tonos[tono]}`}>{children}</div>;
+function Nota({ estado, texto }) {
+    if (!texto) return null;
+    const fallo = estado === 'fallida';
+    return (
+        <p role={fallo ? 'alert' : 'status'} className={`mt-3 flex items-start gap-2 text-sm ${fallo ? 'text-rf-red-ink' : 'text-rf-text-2'}`}>
+            {estado === 'confirmada' && <Check size={16} className="mt-0.5 shrink-0" />}
+            {fallo && <AlertCircle size={16} className="mt-0.5 shrink-0" />}
+            {texto}
+        </p>
+    );
 }
 
-function Resultado({ estado, texto }) {
-    if (estado === 'confirmada') return <p role="status" className="mt-3 flex items-start gap-2 rounded-lg bg-emerald-500/15 p-3 text-sm font-medium"><CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-600" />{texto}</p>;
-    if (estado === 'fallida') return <p role="alert" className="mt-3 flex items-start gap-2 rounded-lg bg-red-500/15 p-3 text-sm font-medium"><XCircle size={18} className="mt-0.5 shrink-0 text-red-600" />{texto}</p>;
-    if (estado === 'cancelada') return <p role="status" className="mt-3 flex items-start gap-2 rounded-lg bg-rf-surface-2 p-3 text-sm text-rf-text-2"><CircleSlash size={18} className="mt-0.5 shrink-0" />{texto}</p>;
-    return null;
+function Lista({ children }) {
+    return <ul className="mt-3 divide-y divide-rf-border overflow-hidden rounded-xl border border-rf-border bg-rf-surface">{children}</ul>;
 }
 
 function Propuesta({ tarjeta, onConfirmar, onCancelar }) {
-    const pendiente = tarjeta.estado === 'pendiente';
+    const abierta = tarjeta.estado === 'pendiente' || tarjeta.estado === 'enviando';
     const enviando = tarjeta.estado === 'enviando';
     return (
-        <Marco>
-            <p className="text-xs font-semibold uppercase tracking-widest text-rf-accent-ink">Propuesta · revisa antes de confirmar</p>
-            <h3 className="mt-1 text-base font-bold">{tarjeta.titulo}</h3>
-            <ul className="mt-3 divide-y divide-rf-border rounded-lg border border-rf-border">
+        <div>
+            <p className="text-[15px] leading-relaxed text-rf-text">{tarjeta.titulo}.</p>
+            <Lista>
                 {tarjeta.lineas.map(linea => (
-                    <li key={linea.idProducto} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
+                    <li key={linea.idProducto} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
                         <span className="min-w-0">
-                            <span className="block font-medium">{linea.nombre}</span>
-                            <span className="text-xs text-rf-text-3">{linea.categoria}{linea.porGrupo && ' · cambia por su grupo del menú'}</span>
+                            <span className="block text-rf-text">{linea.nombre}</span>
+                            <span className="text-xs text-rf-text-3">{linea.categoria}{linea.porGrupo && ' · por su grupo del menú'}</span>
                         </span>
-                        <span className="shrink-0 font-mono">
-                            <span className="text-rf-text-3 line-through">{dinero(linea.anterior)}</span>
-                            <span className="mx-1.5 text-rf-text-3">→</span>
-                            <strong>{dinero(linea.nuevo)}</strong>
+                        <span className="shrink-0 tabular-nums text-rf-text-2">
+                            {dinero(linea.anterior)} <span className="text-rf-text-3">→</span> <span className="font-medium text-rf-text">{dinero(linea.nuevo)}</span>
                         </span>
                     </li>
                 ))}
-            </ul>
+            </Lista>
             {tarjeta.avisos?.length > 0 && (
-                <ul className="mt-3 space-y-1.5">
+                <ul className="mt-3 space-y-1">
                     {tarjeta.avisos.map(aviso => (
-                        <li key={aviso} className="flex gap-2 rounded-lg bg-amber-500/10 p-2.5 text-sm">
-                            <AlertTriangle size={17} className="mt-0.5 shrink-0 text-amber-500" />{aviso}
+                        <li key={aviso} className="flex gap-2 text-sm text-rf-text-2">
+                            <AlertCircle size={15} className="mt-0.5 shrink-0 text-rf-text-3" />{aviso}
                         </li>
                     ))}
                 </ul>
             )}
-            {(pendiente || enviando) && (
-                <div className="mt-4 grid grid-cols-[2fr_3fr] gap-2">
-                    <button className={boton + ' border border-rf-border bg-rf-surface hover:bg-rf-surface-2'} onClick={onCancelar} disabled={enviando}>
-                        Cancelar
+            {abierta && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                    <button className={botonPrimario} onClick={onConfirmar} disabled={enviando}>
+                        {enviando && <Loader2 size={16} className="animate-spin" />}
+                        Confirmar{tarjeta.lineas.length > 1 && ` ${tarjeta.lineas.length} cambios`}
                     </button>
-                    <button className={boton + ' flex items-center justify-center gap-2 whitespace-nowrap bg-emerald-600 text-white hover:bg-emerald-700'} onClick={onConfirmar} disabled={enviando}>
-                        {enviando ? <Loader2 size={20} className="animate-spin" /> : <Check size={20} strokeWidth={2.5} />}
-                        Confirmar{tarjeta.lineas.length > 1 && ` (${tarjeta.lineas.length})`}
-                    </button>
+                    <button className={botonSecundario} onClick={onCancelar} disabled={enviando}>Cancelar</button>
                 </div>
             )}
-            <Resultado estado={tarjeta.estado} texto={tarjeta.resultado} />
-        </Marco>
+            <Nota estado={tarjeta.estado} texto={tarjeta.resultado} />
+        </div>
     );
 }
 
 function Elegir({ tarjeta, onElegir }) {
     return (
-        <Marco>
-            <h3 className="text-base font-bold">{tarjeta.titulo}</h3>
-            <p className="mt-1 text-sm text-rf-text-2">Hay varios que coinciden. Elige uno:</p>
-            <div className="mt-3 grid gap-2">
+        <div>
+            <p className="text-[15px] leading-relaxed text-rf-text">{tarjeta.titulo} Hay varios que coinciden:</p>
+            <div className="mt-3 flex flex-wrap gap-2">
                 {tarjeta.opciones.map(opcion => (
-                    <button key={opcion.etiqueta} className={boton + ' border border-rf-border bg-rf-surface text-left hover:bg-rf-surface-2'} onClick={() => onElegir(opcion)}>
-                        {opcion.etiqueta}
-                    </button>
+                    <button key={opcion.etiqueta} className={botonSecundario} onClick={() => onElegir(opcion)}>{opcion.etiqueta}</button>
                 ))}
             </div>
-        </Marco>
+        </div>
     );
 }
 
 function Consulta({ tarjeta }) {
     return (
-        <Marco>
-            <h3 className="text-base font-bold">{tarjeta.titulo}</h3>
-            <p className="mt-1 text-sm text-rf-text-2">{tarjeta.mensaje}</p>
+        <div>
+            <p className="text-[15px] leading-relaxed text-rf-text">{tarjeta.mensaje}</p>
             {tarjeta.platillos?.length > 0 && (
-                <ul className="mt-3 divide-y divide-rf-border rounded-lg border border-rf-border">
+                <Lista>
                     {tarjeta.platillos.map(p => (
-                        <li key={p.id} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
+                        <li key={p.id} className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
                             <span className="min-w-0">
-                                <span className="block font-medium">{p.nombre}</span>
+                                <span className="block text-rf-text">{p.nombre}</span>
                                 <span className="text-xs text-rf-text-3">{p.categoria}</span>
                             </span>
-                            <span className="shrink-0 text-right text-xs leading-5">
-                                <span className="block">Comida <strong className="font-mono text-sm">{dinero(p.comida)}</strong></span>
-                                <span className="block text-rf-text-2">Desayuno <span className="font-mono">{dinero(p.desayuno)}</span></span>
+                            <span className="shrink-0 text-right text-xs leading-5 text-rf-text-3">
+                                <span className="block">comida <span className="text-sm tabular-nums text-rf-text">{dinero(p.comida)}</span></span>
+                                <span className="block">desayuno <span className="tabular-nums text-rf-text-2">{dinero(p.desayuno)}</span></span>
                             </span>
                         </li>
                     ))}
-                </ul>
+                </Lista>
             )}
-        </Marco>
+        </div>
     );
 }
 
-export function BarraSaldo({ porcentaje, nivel, compacta = false }) {
-    const color = nivel === 'CRITICO' ? 'bg-red-500' : nivel === 'BAJO' ? 'bg-amber-500' : 'bg-emerald-500';
+const nivelDe = porcentaje => porcentaje > 30 ? 'OK' : porcentaje > 10 ? 'BAJO' : 'CRITICO';
+
+/** Barra fina y neutra; solo toma color cuando el saldo pide atención. */
+export function BarraSaldo({ porcentaje, nivel = nivelDe(porcentaje), etiqueta = true }) {
+    const color = nivel === 'CRITICO' ? 'bg-rf-red' : nivel === 'BAJO' ? 'bg-amber-500' : 'bg-rf-text-2';
     return (
-        <div className="w-full">
-            {!compacta && <div className="mb-1 flex items-center justify-between text-xs font-medium text-rf-text-2">
-                <span className="flex items-center gap-1.5"><Wallet size={14} /> Saldo del asistente</span>
-                <span className="font-mono">{porcentaje}%</span>
-            </div>}
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-rf-surface-2"
+        <div className="flex items-center gap-2 text-xs text-rf-text-3" title={`Saldo del asistente: ${porcentaje}%`}>
+            {etiqueta && <span>Saldo</span>}
+            <div className="h-1.5 w-20 overflow-hidden rounded-full bg-rf-border"
                 role="progressbar" aria-label="Saldo del asistente" aria-valuemin={0} aria-valuemax={100} aria-valuenow={porcentaje}>
                 <div className={`h-full rounded-full transition-all ${color}`} style={{ width: `${porcentaje}%` }} />
             </div>
+            <span className="tabular-nums">{porcentaje}%</span>
         </div>
     );
 }
@@ -137,17 +134,14 @@ export default function TarjetaAsistente({ tarjeta, onConfirmar, onCancelar, onE
             return <Consulta tarjeta={tarjeta} />;
         case 'SALDO':
             return (
-                <Marco>
-                    <h3 className="text-base font-bold">{tarjeta.titulo}</h3>
-                    <p className="mt-1 mb-3 text-sm">{tarjeta.mensaje}</p>
-                    <BarraSaldo porcentaje={tarjeta.porcentaje} nivel={tarjeta.porcentaje > 30 ? 'OK' : tarjeta.porcentaje > 10 ? 'BAJO' : 'CRITICO'} compacta />
-                </Marco>
+                <div>
+                    <p className="text-[15px] leading-relaxed text-rf-text">{tarjeta.mensaje}</p>
+                    <div className="mt-2"><BarraSaldo porcentaje={tarjeta.porcentaje} etiqueta={false} /></div>
+                </div>
             );
-        case 'HECHO':
-            return <Marco tono="ok"><p className="flex items-start gap-2 text-sm font-medium"><CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-600" />{tarjeta.mensaje}</p></Marco>;
         case 'ERROR':
-            return <Marco tono="error"><p role="alert" className="flex items-start gap-2 text-sm"><XCircle size={18} className="mt-0.5 shrink-0 text-red-600" /><span><strong>{tarjeta.titulo}.</strong> {tarjeta.mensaje}</span></p></Marco>;
-        default:
-            return <Marco><p className="flex items-start gap-2 text-sm"><Info size={18} className="mt-0.5 shrink-0 text-rf-accent-ink" />{tarjeta.mensaje}</p></Marco>;
+            return <p role="alert" className="flex items-start gap-2 text-[15px] leading-relaxed text-rf-red-ink"><AlertCircle size={17} className="mt-1 shrink-0" />{tarjeta.mensaje}</p>;
+        default: // TEXTO y HECHO
+            return <p className="text-[15px] leading-relaxed text-rf-text">{tarjeta.mensaje}</p>;
     }
 }
