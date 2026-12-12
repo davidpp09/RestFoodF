@@ -17,14 +17,14 @@ const EJEMPLOS = [
     'Baja la milanesa a 90 y el agua a 22',
 ];
 
-/** "Uso 3%": lo gastado del saldo, sin dinero. Bajo de saldo solo se nota más, sin color. */
-function Uso({ saldo }) {
-    const usado = 100 - saldo.porcentajeRestante;
+/** "Queda 97%": lo que queda del saldo, sin dinero. Con poco saldo solo se nota más, sin color. */
+function Saldo({ saldo }) {
+    const queda = saldo.porcentajeRestante;
     const alerta = saldo.nivel !== 'OK';
     return (
         <span className={`text-xs tabular-nums ${alerta ? `font-semibold ${c.texto}` : c.muyTenue}`}
-            title={`Uso del asistente: ${usado}%`} aria-label={`Uso del asistente: ${usado} por ciento`}>
-            Uso {usado}%
+            title={`Saldo del asistente: queda ${queda}%`} aria-label={`Saldo del asistente: queda ${queda} por ciento`}>
+            Queda {queda}%
         </span>
     );
 }
@@ -68,7 +68,7 @@ export default function AsistentePanel() {
                     aria-pressed={asistente.voz} aria-label={asistente.voz ? 'Silenciar respuestas habladas' : 'Leer respuestas en voz alta'}>
                     {asistente.voz ? <Volume2 size={18} /> : <VolumeX size={18} />}
                 </button>
-                {asistente.saldo && <Uso saldo={asistente.saldo} />}
+                {asistente.saldo && <Saldo saldo={asistente.saldo} />}
             </div>
 
             <div className="flex-1 overflow-y-auto px-4">
