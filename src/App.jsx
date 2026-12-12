@@ -23,6 +23,7 @@ import RecetasPanel from './pages/inventario/RecetasPanel';
 import VarianzaPanel from './pages/inventario/VarianzaPanel';
 import CostosPanel from './pages/inventario/CostosPanel';
 import MenuPreciosPanel from './pages/menu/MenuPreciosPanel';
+import AsistentePanel from './pages/asistente/AsistentePanel';
 
 export default function App() {
   const { verifyLogin } = useAuth();
@@ -64,6 +65,18 @@ export default function App() {
           <Route path="recetas" element={<RecetasPanel />} />
           <Route path="varianza" element={<VarianzaPanel />} />
           <Route path="costos" element={<CostosPanel />} />
+        </Route>
+
+        {/* Asistente de voz: solo ADMIN y DEV (el backend también lo exige).
+            Va en /asistente y no en /admin/asistente para que la dirección que
+            se guarda en el celular sea corta. Caddy manda /asistente/* (con
+            barra) al backend; /asistente a secas cae aquí. */}
+        <Route path="/asistente" element={
+          <ProtectedRoute roleRequired={SUPER_ROLES}>
+            <RestLayout />
+          </ProtectedRoute>
+        }>
+          <Route index element={<AsistentePanel />} />
         </Route>
 
         <Route path="/mesero" element={

@@ -1,11 +1,14 @@
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { AccessDenied } from './AccessDenied';
 import { authStorage } from '../lib/authStorage';
 
 const ProtectedRoute = ({ children, roleRequired }) => {
+    const location = useLocation();
     const sesion = authStorage.leer();
     if (!sesion?.token || !sesion?.rol) {
-        return <Navigate to="/login" />;
+        // Se recuerda a dónde quería ir, para volver ahí tras el login (ver
+        // RUTAS_DE_REGRESO en useAuth: solo algunas rutas lo aprovechan).
+        return <Navigate to="/login" state={{ desde: location.pathname }} />;
     }
 
     // roleRequired es la única fuente de verdad: las rutas que admiten ADMIN/DEV
