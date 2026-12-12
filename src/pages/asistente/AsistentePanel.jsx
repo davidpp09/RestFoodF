@@ -12,10 +12,12 @@ import { c, LETRA } from './estilo';
 // Ejemplos que se ESCRIBEN en la caja al tocarlos, no se envían solos: cada
 // envío cuesta una llamada al modelo y así nadie gasta por accidente.
 const EJEMPLOS = [
-    '¿Cuánto cuesta el pozole?',
+    '¿Cuánto vendimos el mes pasado?',
+    '¿Qué es lo que menos se vende?',
     'Súbele 5 pesos a las comidas de 70',
-    'Baja la milanesa a 90 y el agua a 22',
-];
+    'Ya no hay pozole',
+    '¿Qué mesas están abiertas?',
+]
 
 /** "Queda 97%": lo que queda del saldo, sin dinero. Con poco saldo solo se nota más, sin color. */
 function Saldo({ saldo }) {
@@ -139,7 +141,7 @@ export default function AsistentePanel() {
                             <ArrowUp size={20} />
                         </button>
                     </form>
-                    <p className={`mt-2 text-center text-[11px] ${c.muyTenue}`}>Ningún precio cambia hasta que tocas Confirmar.</p>
+                    <p className={`mt-2 text-center text-[11px] ${c.muyTenue}`}>Nada cambia hasta que tocas Confirmar.</p>
                 </div>
             </div>
         </section>

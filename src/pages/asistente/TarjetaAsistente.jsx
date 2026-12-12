@@ -48,11 +48,19 @@ function Propuesta({ tarjeta, onConfirmar, onCancelar }) {
         <div>
             <p className={parrafo}>{tarjeta.titulo}.</p>
             <Lista>
-                {tarjeta.lineas.map(linea => (
+                {tarjeta.lineas?.map(linea => (
                     <Renglon key={linea.idProducto} nombre={linea.nombre}
                         detalle={`${linea.categoria}${linea.porGrupo ? ' · por su grupo del menú' : ''}`}>
                         <span className={`shrink-0 tabular-nums ${c.tenue}`}>
                             {dinero(linea.anterior)} → <span className={`font-semibold ${c.texto}`}>{dinero(linea.nuevo)}</span>
+                        </span>
+                    </Renglon>
+                ))}
+                {/* Cambios que no son de precio: alta, agotar, mesas… ya vienen redactados del backend. */}
+                {tarjeta.detalles?.map((d, i) => (
+                    <Renglon key={i} nombre={d.nombre} detalle={d.detalle}>
+                        <span className={`shrink-0 text-right ${c.tenue}`}>
+                            {d.antes && <>{d.antes} → </>}<span className={`font-semibold ${c.texto}`}>{d.despues}</span>
                         </span>
                     </Renglon>
                 ))}
@@ -66,7 +74,7 @@ function Propuesta({ tarjeta, onConfirmar, onCancelar }) {
                 <div className="mt-4 flex flex-wrap gap-2">
                     <button className={botonPrimario} onClick={onConfirmar} disabled={enviando}>
                         {enviando && <Loader2 size={16} className="animate-spin" />}
-                        Confirmar{tarjeta.lineas.length > 1 && ` ${tarjeta.lineas.length} cambios`}
+                        Confirmar{tarjeta.lineas?.length > 1 && ` ${tarjeta.lineas.length} cambios`}
                     </button>
                     <button className={botonSecundario} onClick={onCancelar} disabled={enviando}>Cancelar</button>
                 </div>
@@ -109,6 +117,50 @@ function Consulta({ tarjeta }) {
     );
 }
 
+/** Un reporte: cifras grandes arriba y, si hay, una tabla. Todo ya viene formateado del backend. */
+function Reporte({ tarjeta }) {
+    const { cifras, tabla } = tarjeta;
+    return (
+        <div>
+            <p className={`text-[13px] font-medium ${c.tenue}`}>{tarjeta.titulo}</p>
+            {tarjeta.mensaje && <p className={`mt-1 ${parrafo}`}>{tarjeta.mensaje}</p>}
+            {cifras && (
+                <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-4">
+                    {cifras.map(cifra => (
+                        <div key={cifra.etiqueta} className="min-w-0">
+                            <dt className={`text-[13px] ${c.muyTenue}`}>{cifra.etiqueta}</dt>
+                            <dd className={`text-[22px] font-semibold leading-tight tabular-nums ${c.texto}`}>{cifra.valor}</dd>
+                            {cifra.nota && <dd className={`mt-0.5 text-[13px] ${c.tenue}`}>{cifra.nota}</dd>}
+                        </div>
+                    ))}
+                </dl>
+            )}
+            {tabla && (
+                <div className={`mt-4 overflow-x-auto rounded-2xl border ${c.borde}`}>
+                    <table className="w-full text-[14px]">
+                        <thead>
+                            <tr className={`border-b ${c.borde}`}>
+                                {tabla.columnas.map((col, i) => (
+                                    <th key={col} className={`px-3 py-2 text-[12px] font-medium ${c.muyTenue} ${i === 0 ? 'text-left' : 'text-right'}`}>{col}</th>
+                                ))}
+                            </tr>
+                        </thead>
+                        <tbody className={`divide-y ${c.divisor}`}>
+                            {tabla.filas.map((fila, f) => (
+                                <tr key={f}>
+                                    {fila.map((celda, i) => (
+                                        <td key={i} className={`px-3 py-2.5 ${i === 0 ? `text-left ${c.texto}` : `whitespace-nowrap text-right tabular-nums ${c.tenue}`}`}>{celda}</td>
+                                    ))}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
+        </div>
+    );
+}
+
 export default function TarjetaAsistente({ tarjeta, onConfirmar, onCancelar, onElegir }) {
     switch (tarjeta.tipo) {
         case 'PROPUESTA':
@@ -117,6 +169,8 @@ export default function TarjetaAsistente({ tarjeta, onConfirmar, onCancelar, onE
             return <Elegir tarjeta={tarjeta} onElegir={onElegir} />;
         case 'CONSULTA':
             return <Consulta tarjeta={tarjeta} />;
+        case 'REPORTE':
+            return <Reporte tarjeta={tarjeta} />;
         case 'ERROR':
             return <p role="alert" className={`flex items-start gap-2 text-[16px] leading-7 ${c.error}`}><AlertCircle size={18} className="mt-1 shrink-0" />{tarjeta.mensaje}</p>;
         default: // TEXTO, HECHO y SALDO: el mensaje ya viene redactado por el backend
