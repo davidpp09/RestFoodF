@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, TrendingUp, Package, Utensils, History, ChefHat, ClipboardList, Boxes, PackagePlus, ClipboardCheck, BookOpen, Scale, DollarSign } from 'lucide-react';
+import { Bot, LayoutDashboard, Users, TrendingUp, Package, Utensils, History, ChefHat, ClipboardList, Boxes, PackagePlus, ClipboardCheck, BookOpen, Scale, DollarSign } from 'lucide-react';
 
 // ADMIN y DEV ven exactamente lo mismo. Estaban escritos como dos listas
 // separadas y el 2026-08-11 se descubrió que habían divergido en silencio: a
@@ -7,6 +7,7 @@ import { LayoutDashboard, Users, TrendingUp, Package, Utensils, History, ChefHat
 // separan a propósito y no por olvido.
 const MENU_SUPER = [
     { icono: LayoutDashboard, texto: 'Panel de Mesas',    ruta: '/admin'             },
+    { icono: Bot,             texto: 'Asistente',         ruta: '/asistente'         },
     { icono: ClipboardList,   texto: 'Comandas',          ruta: '/admin/comandas'    },
     { icono: Users,           texto: 'Personal',          ruta: '/admin/personal'    },
     { icono: TrendingUp,      texto: 'Reportes',          ruta: '/admin/reportes'    },

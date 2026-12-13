@@ -1,11 +1,18 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { authService } from '../services/authService';
 import { authStorage } from '../lib/authStorage';
 import { toast } from 'sonner';
 
+// Rutas a las que se regresa después del login si fue ahí a donde se quería
+// entrar. Lista cerrada a propósito: las tablets siguen yendo al destino que
+// decide el backend según el rol, como siempre. El asistente se abre desde un
+// enlace guardado en el celular, y sin esto el login lo mandaría a /admin.
+const RUTAS_DE_REGRESO = ['/asistente'];
+
 export const useAuth = () => {
     const navigate = useNavigate();
+    const location = useLocation();
     const [loading, setLoading] = useState(false);
 
     const loginUser = async (email, pass) => {
@@ -21,7 +28,8 @@ export const useAuth = () => {
                 seccion:      data.seccion,
                 destino:      data.destino,
             });
-            navigate(data.destino || '/login');
+            const desde = location.state?.desde;
+            navigate(RUTAS_DE_REGRESO.includes(desde) ? desde : (data.destino || '/login'));
         } catch (error) {
             const mensajeError = error.response?.data?.mensaje || "Error al iniciar sesión";
             toast.error(mensajeError);
